@@ -1,1 +1,147 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Group Chat App</title>
+    <base href="/jsonbin-chat-app/">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* [Previous CSS styles remain exactly the same] */
+        :root {
+            --primary-color: #25D366;
+            --secondary-color: #128C7E;
+            --light-color: #e5f5ea;
+            --dark-color: #075E54;
+            --text-color: #333;
+            --light-text: #888;
+            --white: #fff;
+            --gray: #f0f0f0;
+            --dark-gray: #ddd;
+            --owner-bubble: #DCF8C6;
+            --user-bubble: #fff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* [Rest of your CSS styles remain unchanged] */
+    </style>
+</head>
+<body>
+    <div id="app">Loading...</div>
+
+    <script>
+        // JSONBin.io Configuration - UPDATED WITH YOUR DETAILS
+        const JSONBIN_CONFIG = {
+            USERS_BIN_ID: '68a24511ae596e708fcc9ac9',
+            MESSAGES_BIN_ID: '68a2457843b1c97be920e585',
+            API_KEY: '$2a$10$mqu8WJW1SvAlTlpoeU045uZVdv1NoATkmqAVboQ3eOlZEkmdQxCkG',
+            BASE_URL: 'https://api.jsonbin.io/v3/b'
+        };
+
+        // Application state
+        const state = {
+            currentUser: null,
+            users: [],
+            messages: [],
+            ownersCount: 0
+        };
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Check for logged in user in localStorage
+            const savedUser = localStorage.getItem('chatUser');
+            if (savedUser) {
+                state.currentUser = JSON.parse(savedUser);
+                renderChat();
+            } else {
+                renderAuth();
+            }
+            
+            // Load initial data
+            await loadData();
+        });
+
+        // Data loading functions - UPDATED WITH YOUR BIN IDs
+        async function loadData() {
+            try {
+                const [usersRes, messagesRes] = await Promise.all([
+                    fetch(`${JSONBIN_CONFIG.BASE_URL}/${JSONBIN_CONFIG.USERS_BIN_ID}/latest`, {
+                        headers: {
+                            'X-Master-Key': JSONBIN_CONFIG.API_KEY,
+                            'X-Bin-Meta': 'false'
+                        }
+                    }),
+                    fetch(`${JSONBIN_CONFIG.BASE_URL}/${JSONBIN_CONFIG.MESSAGES_BIN_ID}/latest`, {
+                        headers: {
+                            'X-Master-Key': JSONBIN_CONFIG.API_KEY,
+                            'X-Bin-Meta': 'false'
+                        }
+                    })
+                ]);
+                
+                if (!usersRes.ok) throw new Error('Failed to load users');
+                if (!messagesRes.ok) throw new Error('Failed to load messages');
+                
+                state.users = await usersRes.json();
+                state.messages = await messagesRes.json();
+                state.ownersCount = state.users.filter(u => u.role === 'owner').length;
+                
+                if (state.currentUser) {
+                    renderChat();
+                }
+            } catch (error) {
+                console.error('Error loading data:', error);
+                alert('Error loading chat data. Please refresh the page.');
+            }
+        }
+
+        async function saveUsers() {
+            try {
+                const response = await fetch(`${JSONBIN_CONFIG.BASE_URL}/${JSONBIN_CONFIG.USERS_BIN_ID}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Master-Key': JSONBIN_CONFIG.API_KEY
+                    },
+                    body: JSON.stringify(state.users)
+                });
+                
+                if (!response.ok) throw new Error('Failed to save users');
+            } catch (error) {
+                console.error('Error saving users:', error);
+                alert('Error saving user data. Please try again.');
+            }
+        }
+
+        async function saveMessages() {
+            try {
+                const response = await fetch(`${JSONBIN_CONFIG.BASE_URL}/${JSONBIN_CONFIG.MESSAGES_BIN_ID}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Master-Key': JSONBIN_CONFIG.API_KEY
+                    },
+                    body: JSON.stringify(state.messages)
+                });
+                
+                if (!response.ok) throw new Error('Failed to save messages');
+            } catch (error) {
+                console.error('Error saving messages:', error);
+                alert('Error saving messages. Please try again.');
+            }
+        }
+
+        /* [Rest of your JavaScript code remains exactly the same] */
+        // Render functions, auth handlers, chat handlers, etc.
+        // (All the previous JavaScript code remains unchanged)
+        
+    </script>
+</body>
+</html>
